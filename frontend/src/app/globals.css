@@ -1,0 +1,286 @@
+@import "tailwindcss";
+
+/*
+ * ClashCode — clean blue theme (see .ws-* rules and the Typography layer at the end).
+ * Fonts: Plus Jakarta Sans (headings), Inter (body), JetBrains Mono (code).
+ * The colour tokens below are kept for older markup; new UI uses the blue palette directly.
+ *
+ * Utilities generated from @theme, e.g.
+ *   bg-canvas bg-surface text-fg text-muted border-ink
+ *   bg-brand bg-pink bg-sun bg-mint bg-sky bg-tangerine (+ -soft variants)
+ *   font-display font-pixel font-mono  shadow-card shadow-pop
+ */
+@theme {
+  --color-canvas: #FFF4DF;
+  --color-surface: #FFFFFF;
+  --color-surface-2: #FFF9EE;
+  --color-line: #EADFC9;
+  --color-line-strong: #D7C8AC;
+  --color-ink: #1D1534;
+
+  --color-fg: #1D1534;
+  --color-muted: #5A4E6E;
+  --color-subtle: #8F84A3;
+
+  /* Candy palette */
+  --color-brand: #7B5CFF;
+  --color-brand-hover: #6644F5;
+  --color-brand-soft: #E6EEFF;
+  --color-brand-line: #C9BBFF;
+  --color-pink: #FF5DA2;
+  --color-pink-soft: #FFE3F0;
+  --color-sun: #FFD23F;
+  --color-sun-soft: #FFF3C4;
+  --color-mint: #2ED3A0;
+  --color-mint-soft: #D5F8EA;
+  --color-sky: #47C1FF;
+  --color-sky-soft: #DDF3FF;
+  --color-tangerine: #FF8A3D;
+  --color-tangerine-soft: #FFE7CC;
+
+  /* Difficulty */
+  --color-easy: #0D9E6E;
+  --color-easy-soft: #D5F8EA;
+  --color-medium: #E5701A;
+  --color-medium-soft: #FFE7CC;
+  --color-hard: #EE3E6C;
+  --color-hard-soft: #FFE0EA;
+
+  /* Status */
+  --color-success: #12A766;
+  --color-success-soft: #D5F8EA;
+  --color-danger: #E8345F;
+  --color-danger-soft: #FFE0EA;
+  --color-warning: #B98200;
+  --color-warning-soft: #FFF3C4;
+
+  /* Hard offset "printed" shadows */
+  --shadow-card: 4px 4px 0 0 #1D1534;
+  --shadow-pop: 6px 6px 0 0 #1D1534;
+  --shadow-chip: 2px 2px 0 0 #1D1534;
+}
+
+@theme inline {
+  --font-sans: var(--font-ui), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-heading), var(--font-ui), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-pixel: var(--font-mono-code), "JetBrains Mono", Menlo, Monaco, monospace;
+  --font-mono: var(--font-mono-code), "JetBrains Mono", Menlo, "Fira Code", Monaco, monospace;
+}
+
+/* Legacy tokens (used by pages not yet restyled) mapped onto the new palette */
+:root {
+  --paper: #FFFFFF;
+  --ink: #1D1534;
+  --ink-border: #EADFC9;
+  --ink-hover: #FFF6E6;
+  --ink-selected: #E6EEFF;
+  --ink-overlay: rgba(29, 21, 52, 0.5);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  background-color: var(--color-canvas);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: #FFD23F;
+  color: #1D1534;
+}
+
+/* ---------- Retro building blocks ---------- */
+
+/* Card with chunky outline + printed shadow */
+.retro-card {
+  background: #FFFFFF;
+  border: 2px solid #1D1534;
+  border-radius: 18px;
+  box-shadow: 4px 4px 0 0 #1D1534;
+}
+
+/* Hover lift / press-down feel for anything clickable with a hard shadow */
+.retro-press {
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 150ms ease;
+}
+.retro-press:not(:disabled):hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 0 #1D1534;
+}
+.retro-press:not(:disabled):active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 0 #1D1534;
+}
+
+/* Dotted paper background */
+.bg-dots {
+  background-color: #FFF4DF;
+  background-image: radial-gradient(rgba(29, 21, 52, 0.12) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+
+/* Diagonal candy stripes (for banners) */
+.bg-stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.18) 0 10px,
+    transparent 10px 20px
+  );
+}
+
+/* Die-cut sticker look: white outline + soft printed shadow around any SVG */
+.sticker {
+  filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff)
+    drop-shadow(0 -2px 0 #fff) drop-shadow(3px 4px 0 rgba(29, 21, 52, 0.28));
+}
+
+/* Squiggly underline for headline words */
+.squiggle {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8' viewBox='0 0 24 8'%3E%3Cpath d='M0 4 Q6 0 12 4 T24 4' fill='none' stroke='%23FF5DA2' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: 0 100%;
+  background-size: 24px 8px;
+  padding-bottom: 6px;
+}
+
+/* ---------- Motion ---------- */
+@keyframes cc-pop-in {
+  0% { transform: scale(0.6) rotate(-6deg); opacity: 0; }
+  60% { transform: scale(1.06) rotate(2deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes cc-wiggle {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg); }
+}
+@keyframes cc-float {
+  0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)); }
+  50% { transform: translateY(-8px) rotate(var(--tilt, 0deg)); }
+}
+@keyframes cc-slide-in {
+  0% { transform: translateX(120%) rotate(4deg); opacity: 0; }
+  70% { transform: translateX(-6px) rotate(-1deg); opacity: 1; }
+  100% { transform: translateX(0) rotate(0); }
+}
+@keyframes cc-confetti {
+  0% { transform: translate3d(0, 0, 0) rotate(0); opacity: 1; }
+  100% { transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--rot)); opacity: 0; }
+}
+@keyframes cc-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.25; }
+}
+@keyframes cc-marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-pop-in { animation: cc-pop-in 420ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+.animate-wiggle { animation: cc-wiggle 1.6s ease-in-out infinite; }
+.animate-float { animation: cc-float 4s ease-in-out infinite; }
+.animate-slide-in { animation: cc-slide-in 480ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.animate-blink { animation: cc-blink 1s steps(1) infinite; }
+.animate-marquee { animation: cc-marquee 28s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pop-in, .animate-wiggle, .animate-float, .animate-slide-in, .animate-marquee {
+    animation: none !important;
+  }
+}
+
+/* ---------- Legacy typography helpers ---------- */
+.text-h1 { font-size: 28px; font-weight: 700; line-height: 1.3; color: var(--ink); font-family: var(--font-display); }
+.text-h2 { font-size: 20px; font-weight: 700; line-height: 1.4; color: var(--ink); font-family: var(--font-display); }
+.text-body { font-size: 16px; font-weight: 400; line-height: 1.5; color: var(--ink); }
+.text-table, .text-btn { font-size: 14px; line-height: 1.5; }
+.text-caption, .text-hint { font-size: 12px; line-height: 1.5; }
+.text-th { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink); }
+.transition-hover { transition: background-color 150ms ease, opacity 150ms ease, border-color 150ms ease; }
+
+/* ---------- Scrollbars ---------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #CBB9F5 transparent;
+}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #CBB9F5; border-radius: 6px; border: 2px solid #fff; }
+::-webkit-scrollbar-thumb:hover { background: #7B5CFF; }
+
+.custom-scrollbar { scrollbar-width: thin; scrollbar-color: #CBB9F5 transparent; }
+.question-scrollbar {
+  overflow-y: scroll !important;
+  scrollbar-width: thin;
+  scrollbar-color: #CBB9F5 transparent;
+  scrollbar-gutter: stable;
+}
+
+/* ---------- Code editor syntax colours ---------- */
+/* "ClashCode Light" theme */
+.code-editor .tok-keyword { color: #3D73E0; }
+.code-editor .tok-type { color: #22A59A; }
+.code-editor .tok-func { color: #22A59A; }
+.code-editor .tok-number { color: #F0855A; }
+.code-editor .tok-constant { color: #F0855A; font-style: italic; }
+.code-editor .tok-string { color: #D97F3F; }
+.code-editor .tok-comment { color: #A9ADB6; font-style: italic; }
+.code-editor-input::selection { background: rgba(8, 102, 255, 0.16); color: transparent; }
+
+/* Inline code chip used in problem statements (e.g. 0 ≤ n ≤ 200,000) */
+.code-chip {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #F5F6F8;
+  border: 1px solid #E5E7EB;
+  color: #374151;
+  white-space: pre-wrap;
+}
+
+/* ---------- Clean coding workspace (problem + editor pages) ---------- */
+/* Fonts: Inter for the interface, JetBrains Mono for code (with system fallbacks) */
+.ws-font { font-family: var(--font-ui), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-feature-settings: "cv11", "ss01"; }
+.ws-font .font-mono, .ws-font code, .ws-font pre, .ws-font textarea.code-editor-input { font-family: var(--font-mono-code), "JetBrains Mono", Menlo, "Fira Code", Monaco, monospace; }
+.ws-font .code-chip { font-family: var(--font-mono-code), "JetBrains Mono", Menlo, "Fira Code", Monaco, monospace; font-size: 11.5px; padding: 1px 6px; border-radius: 4px; background: #F1F6FD; border: 1px solid #E1E9F4; color: #6B7380; }
+/* Workspace panels: white, divided by thin lines */
+.ws-card { background: #FFFFFF; overflow: hidden; }
+.ws-card-head { height: 52px; flex-shrink: 0; padding: 0 16px; display: flex; align-items: center; gap: 4px; overflow-x: auto; background: #FFFFFF; scrollbar-width: none; }
+.ws-card-head::-webkit-scrollbar { display: none; }
+
+/* Selected text: soft light blue (the code editor keeps its own transparent-text selection) */
+.ws-font :not(.code-editor-input)::selection { background: rgba(8, 102, 255, 0.14); color: inherit; }
+
+/* Workspace scrollbars: thin, neutral grey (darker on hover) */
+.ws-font .question-scrollbar, .ws-font .custom-scrollbar, .ws-font .code-editor-input { scrollbar-width: thin; scrollbar-color: #D5D9E0 transparent; }
+.ws-font ::-webkit-scrollbar { width: 8px; height: 8px; }
+.ws-font ::-webkit-scrollbar-track { background: transparent; }
+.ws-font ::-webkit-scrollbar-thumb { background: #D5D9E0; border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+.ws-font ::-webkit-scrollbar-thumb:hover { background: #B6BCC7; background-clip: padding-box; }
+
+/* ---------- Typography ----------
+ * Headings: Plus Jakarta Sans · Body: Inter · Code: JetBrains Mono (all Google Fonts)
+ */
+@layer base {
+  body { font-feature-settings: "cv11", "ss01"; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, h4, .font-heading {
+    font-family: var(--font-heading), var(--font-ui), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    letter-spacing: -0.015em;
+  }
+  h1 { font-weight: 700; letter-spacing: -0.022em; }
+  h2 { font-weight: 700; }
+  h3, h4 { font-weight: 600; }
+  /* Small uppercase section labels read better slightly wider */
+  h3.uppercase, h4.uppercase { letter-spacing: 0.06em; }
+}

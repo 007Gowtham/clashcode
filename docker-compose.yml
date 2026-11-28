@@ -1,0 +1,143 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: clashcode-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-codearena_auth}
+      POSTGRES_USER: ${DB_USERNAME:-codearena}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-codearena_secret}
+    ports:
+      - "127.0.0.1:5432:5432"   # local tools only; never expose the database publicly
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-codearena} -d ${DB_NAME:-codearena_auth}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: clashcode-redis
+    restart: unless-stopped
+    # No host port: the backend reaches Redis on the internal network (host 6379 is used by another project).
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Local email inbox for development: catches verification and reset emails.
+  # Open http://localhost:8025 to read them. In production set MAIL_HOST etc. to a real SMTP provider.
+  mailpit:
+    image: axllent/mailpit:v1.21
+    container_name: clashcode-mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"   # web UI (SMTP 1025 stays on the internal network)
+
+  # Private Docker daemon used ONLY by the judge. Player code runs inside it,
+  # fully isolated from the host Docker and any other projects running there.
+  judge-dind:
+    image: docker:27-dind
+    container_name: clashcode-judge-dind
+    restart: unless-stopped
+    privileged: true
+    environment:
+      DOCKER_TLS_CERTDIR: ""   # plain TCP 2375, reachable only on this compose network (no host port)
+    volumes:
+      - judge_dind_data:/var/lib/docker
+      - judge_work:/judge-work
+    healthcheck:
+      test: ["CMD", "docker", "info"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # One-shot job: builds the language runner images inside judge-dind.
+  judge-images:
+    image: docker:27-cli
+    container_name: clashcode-judge-images
+    restart: "no"
+    environment:
+      DOCKER_HOST: tcp://judge-dind:2375
+    volumes:
+      - ./docker:/images:ro
+    command: ["sh", "/images/build-images.sh"]
+    depends_on:
+      judge-dind:
+        condition: service_healthy
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: clashcode-backend
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      SERVER_PORT: 8080
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-codearena_auth}
+      DB_USERNAME: ${DB_USERNAME:-codearena}
+      DB_PASSWORD: ${DB_PASSWORD:-codearena_secret}
+      # APP_ENV=production refuses to start with dev defaults (JWT secret, insecure cookie, no SMTP, localhost CORS)
+      APP_ENV: ${APP_ENV:-development}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:3000}
+      JWT_SECRET: ${JWT_SECRET:-verySecretJwtSigningKeyForCodeArenaMultiplayerCompetitionPlatformMustBeAtLeast32Bytes!}
+      JWT_COOKIE_SECURE: ${JWT_COOKIE_SECURE:-false}
+      JWT_COOKIE_SAME_SITE: ${JWT_COOKIE_SAME_SITE:-Lax}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost}
+      FORWARD_HEADERS_STRATEGY: ${FORWARD_HEADERS_STRATEGY:-none}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # Email (defaults: local Mailpit, no auth/TLS)
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-false}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-false}
+      MAIL_FROM: ${MAIL_FROM:-ClashCode <no-reply@clashcode.local>}
+      # Judge: use the private judge-dind daemon; workspaces live on a volume both containers share
+      DOCKER_HOST: tcp://judge-dind:2375
+      CLASHCODE_JUDGE_WORKDIR: /judge-work
+      CLASHCODE_JUDGE_WORKERS: ${CLASHCODE_JUDGE_WORKERS:-3}
+    volumes:
+      - judge_work:/judge-work
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      judge-images:
+        condition: service_completed_successfully
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      # NEXT_PUBLIC_* values are baked into the browser bundle at build time
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
+        NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL:-http://localhost:8080/ws}
+    container_name: clashcode-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
+      NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL:-http://localhost:8080/ws}
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  redis_data:
+  judge_dind_data:
+  judge_work:
