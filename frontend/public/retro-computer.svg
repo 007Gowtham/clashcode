@@ -48,7 +48,7 @@
     <rect x="22" y="19" width="68" height="54" rx="9" fill="none" stroke="#0E0F10" stroke-opacity="0.5"/>
 
     <!-- small badge (ClashCode blue) -->
-    <rect x="21" y="92" width="9" height="9" rx="2.2" fill="#0866FF"/>
+    <rect x="21" y="92" width="9" height="9" rx="2.2" fill="#0567FD"/>
     <path d="M24 94.6 l-1.6 1.9 1.6 1.9 M27 94.6 l1.6 1.9 -1.6 1.9" stroke="#fff" stroke-width="0.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 
     <!-- floppy slot -->

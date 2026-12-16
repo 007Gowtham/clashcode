@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Plus_Jakarta_Sans, Inter, JetBrains_Mono, Urbanist } from "next/font/google";
+import { Plus_Jakarta_Sans, Inter, JetBrains_Mono, Geist, Noto_Sans } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { ToastProvider } from "@/components/fun/Toaster";
@@ -23,11 +23,18 @@ const ui = Inter({
   display: "swap",
 });
 
-// Urbanist — the landing page's display face (wide geometric sans)
-const display = Urbanist({
+// Landing page brand type: Geist for headings, Noto Sans for body (regular + medium)
+const display = Geist({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500"],
   variable: "--font-display",
+  display: "swap",
+});
+
+const body = Noto_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-body",
   display: "swap",
 });
 
@@ -47,7 +54,7 @@ export default function RootLayout({ children }) {
   return (
     <html
       lang="en"
-      className={`${heading.variable} ${ui.variable} ${mono.variable} ${display.variable} h-full antialiased`}
+      className={`${heading.variable} ${ui.variable} ${mono.variable} ${display.variable} ${body.variable} h-full antialiased`}
     >
       <body className="h-full w-full overflow-hidden flex flex-row bg-canvas text-fg font-sans">
         <AuthProvider>
