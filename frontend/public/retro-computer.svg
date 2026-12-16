@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 128" width="112" height="128">
+  <!-- An original drawing of a compact classic desktop computer (no third-party artwork or logos). -->
+  <defs>
+    <linearGradient id="body" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#F4F1EB"/>
+      <stop offset="0.5" stop-color="#E7E3DB"/>
+      <stop offset="1" stop-color="#D3CEC3"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bezel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9D988E"/>
+      <stop offset="0.25" stop-color="#C9C4BA"/>
+      <stop offset="1" stop-color="#DEDAD2"/>
+    </linearGradient>
+    <radialGradient id="glass" cx="0.35" cy="0.3" r="0.9">
+      <stop offset="0" stop-color="#5D6166"/>
+      <stop offset="0.45" stop-color="#34373B"/>
+      <stop offset="1" stop-color="#16181A"/>
+    </radialGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="slot" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1E1E1E"/>
+      <stop offset="1" stop-color="#4A4740"/>
+    </linearGradient>
+    <filter id="drop" x="-30%" y="-25%" width="160%" height="160%">
+      <feDropShadow dx="1" dy="6" stdDeviation="5" flood-color="#3B3326" flood-opacity="0.30"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#drop)">
+    <!-- case -->
+    <rect x="8" y="6" width="96" height="114" rx="11" fill="url(#body)"/>
+    <rect x="8.6" y="6.6" width="94.8" height="112.8" rx="10.4" fill="none" stroke="url(#rim)" stroke-width="1.2"/>
+    <!-- lower edge shading -->
+    <path d="M8 104 h96 v5 a11 11 0 0 1 -11 11 h-74 a11 11 0 0 1 -11 -11 z" fill="#CBC5B9" opacity="0.55"/>
+
+    <!-- recessed screen bezel -->
+    <rect x="17" y="15" width="78" height="62" rx="7" fill="url(#bezel)"/>
+    <!-- glass -->
+    <rect x="22" y="19" width="68" height="54" rx="9" fill="url(#glass)"/>
+    <path d="M26 22 h40 q-22 12 -40 34 z" fill="url(#shine)"/>
+    <rect x="22" y="19" width="68" height="54" rx="9" fill="none" stroke="#0E0F10" stroke-opacity="0.5"/>
+
+    <!-- small badge (ClashCode blue) -->
+    <rect x="21" y="92" width="9" height="9" rx="2.2" fill="#0866FF"/>
+    <path d="M24 94.6 l-1.6 1.9 1.6 1.9 M27 94.6 l1.6 1.9 -1.6 1.9" stroke="#fff" stroke-width="0.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- floppy slot -->
+    <rect x="44" y="94" width="48" height="5" rx="2.5" fill="url(#slot)"/>
+    <rect x="84" y="92.6" width="8" height="7.8" rx="2" fill="#2B2925"/>
+  </g>
+</svg>
