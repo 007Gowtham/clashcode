@@ -27,7 +27,8 @@ function timeLabel(iso) {
  * Chat panel styled like the reference "Channels" screen.
  * Global dashboard chat by default; pass roomId for a room's lobby chat (members only).
  */
-export default function GlobalChat({ user, roomId = null, title = 'Global chat', subtitle = 'Talk with every clasher on ClashCode' }) {
+// The Host tag shows only in a room's own chat; global chat shows no role tags.
+export default function GlobalChat({ user, roomId = null, hostId = null, title = 'Global chat', subtitle = 'Talk with every clasher on ClashCode' }) {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [connected, setConnected] = useState(false);
@@ -157,10 +158,10 @@ export default function GlobalChat({ user, roomId = null, title = 'Global chat',
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="font-heading text-[14px] font-bold text-[#10131F] truncate">{row.m.displayName || row.m.username}</span>
-                      {row.m.role === 'ROLE_ADMIN' && (
-                        <span className="h-5 px-1.5 inline-flex items-center gap-1 rounded bg-[#FDEDEF] text-[11px] font-medium uppercase text-[#EC4B67]">
+                      {roomId && hostId && row.m.userId === hostId && (
+                        <span className="h-5 px-1.5 inline-flex items-center gap-1 rounded bg-[#FFF6E0] text-[11px] font-medium uppercase text-[#C98A00]">
                           <Icon name="bolt" size={10} strokeWidth={2} />
-                          Admin
+                          Host
                         </span>
                       )}
                       {user && row.m.userId === user.id && (

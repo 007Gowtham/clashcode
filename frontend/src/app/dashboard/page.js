@@ -16,6 +16,7 @@ import { useToast } from '@/components/fun/Toaster';
 import { IconRail } from '@/components/arena/IconRail';
 import GlobalChat from '@/components/arena/GlobalChat';
 import OnlinePlayers from '@/components/arena/OnlinePlayers';
+import { RecentContests } from '@/components/arena/RecentContests';
 import ProfileMenu from '@/components/arena/ProfileMenu';
 import { ResizeHandle } from '@/components/EditorChrome';
 import { pick, pickStable, fill, GREETINGS, EMPTY_ROOMS } from '@/lib/funCopy';
@@ -636,6 +637,9 @@ export default function DashboardPage() {
                   </form>
                 )}
               </section>
+
+              {/* Finished contests: results + AI recap */}
+              <RecentContests />
 
               {/* Online players */}
               <OnlinePlayers me={user} />

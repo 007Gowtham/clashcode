@@ -85,14 +85,14 @@ function RoomDetailsContent({ params }) {
   const [userCode, setUserCode] = useState('');
   const [codeCache, setCodeCache] = useState({});
   const [executing, setExecuting] = useState(false);
-  const [runResult, setRunResult] = useState(null); // latest Run (sample cases) -> bottom console
-  const [submitResult, setSubmitResult] = useState(null); // latest Submit -> Result tab
+  // Run / Submit results are kept per problem (like LeetCode): { [problemId]: { run, submit, tabOpen } }
+  const [resultsByProblem, setResultsByProblem] = useState({});
   const [executingMode, setExecutingMode] = useState(null); // 'RUN' | 'SUBMIT' while judging
+  const [executingProblemId, setExecutingProblemId] = useState(null);
 
   // Arena chrome state
   const [consoleOpen, setConsoleOpen] = useState(true);
   // Temporary submission tab (Pending → verdict); gone after a reload, like LeetCode
-  const [submitTabOpen, setSubmitTabOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
   // Resizable Workspace State
@@ -116,17 +116,54 @@ function RoomDetailsContent({ params }) {
 
   const stompClientRef = useRef(null);
   const activeContestProblem = contestProblems[activeContestProblemIndex] || null;
+  const activeProblemId = activeContestProblem?.problemId || null;
+  const roomUuid = snapshot?.room?.id || roomId;
 
-  // Initialize and sync starter code
+  // Per-problem result state, derived for the problem on screen
+  const problemResults = (activeProblemId && resultsByProblem[activeProblemId]) || {};
+  const runResult = problemResults.run || null;
+  const submitResult = problemResults.submit || null;
+  const submitTabOpen = Boolean(problemResults.tabOpen);
+  const executingHere = executing && executingProblemId === activeProblemId;
+  const updateProblemResults = (pid, patch) =>
+    setResultsByProblem((all) => ({ ...all, [pid]: { ...all[pid], ...patch } }));
+  const setSubmitTabOpen = (open) => activeProblemId && updateProblemResults(activeProblemId, { tabOpen: open });
+
+  // The player's code is saved per room + problem + language, so switching problems never loses it
+  const codeKey = (pid, lang) => `clashcode:code:${roomUuid}:${pid}:${lang}`;
+  const langKey = (pid) => `clashcode:lang:${roomUuid}:${pid}`;
+  const loadSaved = (key) => {
+    try { return window.localStorage.getItem(key); } catch { return null; }
+  };
+  const save = (key, value) => {
+    try { window.localStorage.setItem(key, value); } catch { /* storage full or blocked */ }
+  };
+  const updateCode = (code) => {
+    setUserCode(code);
+    if (activeProblemId) save(codeKey(activeProblemId, language), code);
+  };
+
+  // Load the problem's code: the saved draft if any, else the starter template
   useEffect(() => {
     if (activeContestProblem) {
+      const pid = activeContestProblem.problemId;
       const cache = buildCodeCache(activeContestProblem.starterCodes);
-      const defaultLang = activeContestProblem.starterCodes?.[0]?.language || 'PYTHON';
-      setLanguage(defaultLang);
-      setUserCode(cache[defaultLang]?.userCode || DEFAULT_USER_TEMPLATES[defaultLang]);
+      const languages = (activeContestProblem.starterCodes || []).map((sc) => sc.language);
+      const savedLang = loadSaved(langKey(pid));
+      const lang = savedLang && (languages.length === 0 || languages.includes(savedLang))
+        ? savedLang
+        : activeContestProblem.starterCodes?.[0]?.language || 'PYTHON';
+      setLanguage(lang);
+      setUserCode(loadSaved(codeKey(pid, lang)) ?? (cache[lang]?.userCode || DEFAULT_USER_TEMPLATES[lang]));
       setCodeCache(cache);
     }
-  }, [activeContestProblem]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeContestProblem, roomUuid]);
+
+  // Leaving the Result tab of a problem that has none
+  useEffect(() => {
+    if (activeTab === 'result' && !submitTabOpen) setActiveTab('problem');
+  }, [activeProblemId, activeTab, submitTabOpen]);
 
   const handleLanguageChange = (newLang) => {
     setCodeCache((prev) => ({
@@ -134,7 +171,9 @@ function RoomDetailsContent({ params }) {
       [language]: { ...prev[language], userCode },
     }));
     setLanguage(newLang);
-    setUserCode(codeCache[newLang]?.userCode || DEFAULT_USER_TEMPLATES[newLang]);
+    if (activeProblemId) save(langKey(activeProblemId), newLang);
+    const saved = activeProblemId ? loadSaved(codeKey(activeProblemId, newLang)) : null;
+    setUserCode(saved ?? (codeCache[newLang]?.userCode || DEFAULT_USER_TEMPLATES[newLang]));
   };
 
   // Hidden imports + player code + hidden I/O wrapper
@@ -328,7 +367,8 @@ function RoomDetailsContent({ params }) {
           }
         });
       } else if (event.type === 'ROOM_ENDED' || event.data?.status === 'ENDED') {
-        toast({ sticker: 'trophy', tone: 'sun', title: 'Time’s up!', message: 'Pens down. Let’s see who takes the crown.' });
+        const early = event.data?.reason && !/timer|duration/i.test(event.data.reason);
+        toast({ sticker: 'trophy', tone: 'sun', title: early ? 'Contest ended' : 'Time’s up!', message: early ? `${event.data.reason}. Here are the results.` : 'Pens down. Let’s see who takes the crown.' });
         fetchRoom().then((data) => {
           if (data) {
             fetchLeaderboard(data.room.id || roomId);
@@ -414,9 +454,18 @@ function RoomDetailsContent({ params }) {
   };
 
   const handleLeaveRoom = async () => {
-    if (!confirm('Are you sure you want to leave this room?')) return;
+    const hostEndsContest = isContestActive && snapshot?.room?.adminId === user?.id;
+    if (!confirm(hostEndsContest
+      ? 'You are the host: leaving ends the contest for everyone and shows the final results. Continue?'
+      : 'Are you sure you want to leave this room?')) return;
     try {
       await roomsApi.leave(roomId);
+      if (hostEndsContest) {
+        // Stay: the room is now ENDED, so this page switches to the results + AI recap
+        const data = await fetchRoom();
+        fetchFinalResults(data?.room?.id || roomId);
+        return;
+      }
       router.push('/dashboard');
     } catch (err) {
       toast({ sticker: 'oof', tone: 'pink', title: 'Couldn’t leave the room', message: err.message || 'Please try again.' });
@@ -515,8 +564,10 @@ function RoomDetailsContent({ params }) {
     if (!activeContestProblem || executing) return;
     setExecuting(true);
     setExecutingMode(mode);
+    const pid = activeContestProblem.problemId;  // results belong to this problem even if the player switches
+    setExecutingProblemId(pid);
     setError('');
-    const setResult = mode === 'SUBMIT' ? setSubmitResult : setRunResult;
+    const setResult = (r) => updateProblemResults(pid, mode === 'SUBMIT' ? { submit: r } : { run: r });
 
     try {
       const initial = await submissionsApi.submit({
@@ -631,7 +682,7 @@ function RoomDetailsContent({ params }) {
     const handleResetCode = () => {
       if (!confirm('Reset your code to the starter template?')) return;
       const starter = activeContestProblem?.starterCodes?.find((sc) => sc.language === language);
-      setUserCode(starter ? splitTemplate(starter.templateCode, language).userCode : DEFAULT_USER_TEMPLATES[language]);
+      updateCode(starter ? splitTemplate(starter.templateCode, language).userCode : DEFAULT_USER_TEMPLATES[language]);
     };
 
     // Run shows its result in the bottom console; Submit in the question panel's Result tab
@@ -714,7 +765,7 @@ function RoomDetailsContent({ params }) {
                       className="w-full flex items-center gap-2 px-3 h-9 rounded-md text-[#EC4B67] hover:bg-[#FDEDEF] cursor-pointer"
                     >
                       <Icon name="logout" size={15} strokeWidth={1.6} />
-                      Leave room
+                      {snapshot?.room?.adminId === user?.id ? 'End contest & leave' : 'Leave room'}
                     </button>
                   </div>
                 </>
@@ -733,7 +784,7 @@ function RoomDetailsContent({ params }) {
             {submitTabOpen && (
               <span className="inline-flex items-center">
                 <PanelTab active={activeTab === 'result'} onClick={() => setActiveTab('result')}>
-                  <SubmissionTabLabel submissionResult={submitResult} executing={executing && executingMode === 'SUBMIT'} />
+                  <SubmissionTabLabel submissionResult={submitResult} executing={executingHere && executingMode === 'SUBMIT'} />
                 </PanelTab>
                 <button
                   type="button"
@@ -768,16 +819,16 @@ function RoomDetailsContent({ params }) {
             {activeTab === 'result' && submitTabOpen && (
               <ResultPanel
                 submissionResult={submitResult}
-                executing={executing && executingMode === 'SUBMIT'}
+                executing={executingHere && executingMode === 'SUBMIT'}
                 className="px-5 py-4"
               />
             )}
 
             {activeTab === 'submissions' && (
               <SubmissionList
-                submissions={roomSubmissions}
+                submissions={roomSubmissions.filter((sub) => sub.problemId === activeProblemId)}
                 showUser
-                emptyText="No submissions yet. They show up here live."
+                emptyText="No submissions for this problem yet. They show up here live."
               />
             )}
 
@@ -834,7 +885,7 @@ function RoomDetailsContent({ params }) {
           <>
             <CodeEditor
               value={userCode}
-              onChange={setUserCode}
+              onChange={updateCode}
               onRun={() => runOrSubmit('RUN')}
               language={language}
               disabled={executing}
@@ -849,7 +900,7 @@ function RoomDetailsContent({ params }) {
                 <TestCaseConsole
                   sampleCases={activeContestProblem?.sampleTestCases || []}
                   submissionResult={runResult}
-                  executing={executing && executingMode === 'RUN'}
+                  executing={executingHere && executingMode === 'RUN'}
                   onRun={() => runOrSubmit('RUN')}
                   onSubmit={() => runOrSubmit('SUBMIT')}
                   disabled={executing || !activeContestProblem}
@@ -866,7 +917,7 @@ function RoomDetailsContent({ params }) {
             language={language}
             onLanguageChange={handleLanguageChange}
             onReset={handleResetCode}
-            onFormat={() => setUserCode((c) => tidyCode(c))}
+            onFormat={() => updateCode(tidyCode(userCode))}
             consoleOpen={consoleOpen}
             onToggleConsole={() => setConsoleOpen((v) => !v)}
             onRun={() => runOrSubmit('RUN')}
@@ -1126,6 +1177,7 @@ function RoomDetailsContent({ params }) {
             <GlobalChat
               user={user}
               roomId={room.id}
+              hostId={room.adminId}
               title="Room chat"
               subtitle={isAdmin ? 'You’re the host · start when everyone is ready' : `Waiting for ${hostName} to start`}
             />

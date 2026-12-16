@@ -127,6 +127,7 @@ export const roomsApi = {
   create: (body) => apiFetch('/rooms', { method: 'POST', body }),
   join: (body) => apiFetch('/rooms/join', { method: 'POST', body }),
   getActive: () => apiFetch('/rooms/active', { method: 'GET' }),
+  history: () => apiFetch('/rooms/history', { method: 'GET' }),
   get: (id) => apiFetch(`/rooms/${id}`, { method: 'GET' }),
   leave: (id) => apiFetch(`/rooms/${id}/leave`, { method: 'POST' }),
   start: (id) => apiFetch(`/rooms/${id}/start`, { method: 'POST' }),

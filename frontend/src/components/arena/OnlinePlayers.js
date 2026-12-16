@@ -53,9 +53,6 @@ export default function OnlinePlayers({ me }) {
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="font-heading text-[14.5px] font-semibold text-[#10131F] truncate">{p.displayName || p.username}</span>
-                  {p.role === 'ROLE_ADMIN' && (
-                    <span className="h-5 px-1.5 inline-flex items-center rounded bg-[#FDEDEF] text-[#EC4B67] text-[11px] font-medium uppercase">Admin</span>
-                  )}
                   {me && p.userId === me.id && (
                     <span className="h-5 px-1.5 inline-flex items-center rounded border border-[#E4E7EC] bg-[#F9FAFB] text-[11px] font-medium uppercase text-[#5D6375]">You</span>
                   )}

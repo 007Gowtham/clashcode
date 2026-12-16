@@ -247,7 +247,20 @@ public class RoomService {
         RoomMember member = roomMemberRepository.findByRoomIdAndUserIdAndStatus(roomId, userId, MemberStatus.ACTIVE)
                 .orElseThrow(() -> new NotRoomMemberException("You are not an active member in this room"));
 
-        // If the Admin leaves, mark room as DELETED and dismiss all members
+        // A finished contest: just step out, the results stay available to everyone
+        if (room.getStatus() == RoomStatus.ENDED) {
+            member.setStatus(MemberStatus.LEFT);
+            roomMemberRepository.save(member);
+            return;
+        }
+
+        // The host leaving a running contest ends it for everyone (results + AI recap stay)
+        if (room.getAdminId().equals(userId) && room.getStatus() == RoomStatus.IN_PROGRESS) {
+            endContestEarly(room, "The host left, so the contest ended early");
+            return;
+        }
+
+        // If the Admin leaves the lobby, mark room as DELETED and dismiss all members
         if (room.getAdminId().equals(userId)) {
             deleteRoomByAdmin(room, userId);
             return;
@@ -343,6 +356,24 @@ public class RoomService {
         return getRoomSnapshot(room.getId(), userId);
     }
 
+    /** Ends a running contest now. Members keep access to the results and the AI recap. */
+    @Transactional
+    public void endContestEarly(Room room, String reason) {
+        Instant now = Instant.now();
+        room.setStatus(RoomStatus.ENDED);
+        room.setEndsAt(now);
+        room.setUpdatedAt(now);
+        roomRepository.save(room);
+        eventPublisher.publishEvent(RoomEvent.builder()
+                .type(RoomEventType.ROOM_ENDED)
+                .roomId(room.getId())
+                .roomCode(room.getRoomCode())
+                .version(incrementRoomVersion(room))
+                .data(Map.of("status", RoomStatus.ENDED, "endedAt", now, "reason", reason))
+                .build());
+        log.info("Room {} ended early: {}", room.getRoomCode(), reason);
+    }
+
     @Transactional
     public void deleteRoomByAdmin(Room room, UUID adminId) {
         room.setStatus(RoomStatus.DELETED);
@@ -381,6 +412,13 @@ public class RoomService {
             throw new UnauthorizedRoomActionException("Only the room admin can close the room");
         }
 
+        if (room.getStatus() == RoomStatus.IN_PROGRESS) {
+            endContestEarly(room, "The host ended the contest early");
+            return;
+        }
+        if (room.getStatus() == RoomStatus.ENDED) {
+            return;  // already finished: keep its results
+        }
         deleteRoomByAdmin(room, userId);
     }
 
