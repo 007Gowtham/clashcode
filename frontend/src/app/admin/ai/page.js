@@ -257,6 +257,16 @@ function DraftEditor({ draft, onChanged, setError, setNotice, check, setCheck })
             {draft.validated ? '✓ Reference solution passed every test in the judge' : '⚠ Not validated: check the expected outputs by hand'}
           </span>
         </div>
+        {q?.outputs_source === 'executed' ? (
+          <p className="mt-1 text-[13px] text-[#3F4452]">
+            Expected outputs were computed by running the reference solution in the judge (not written by the AI).{' '}
+            {q.crosscheck?.passed
+              ? `Cross-checked: the brute-force solution agreed on all ${q.crosscheck.total} inputs.`
+              : 'Not cross-checked: the brute-force solution disagreed or failed (see the attempt log).'}
+          </p>
+        ) : q && (
+          <p className="mt-1 text-[13px] text-[#B4344C]">No expected outputs yet: use Re-validate in judge, then use the reference output.</p>
+        )}
         {draft.validationMessage && <p className="mt-1 text-[13px] text-[#6B7280]">{draft.validationMessage}</p>}
         {draft.error && <p className="mt-1 text-[13px] text-[#B4344C]">{draft.error}</p>}
         {draft.nearestExisting?.title && (
@@ -313,6 +323,11 @@ function DraftEditor({ draft, onChanged, setError, setNotice, check, setCheck })
           <Field label={`Reference solution (${q.reference_solution_language}) · admin only, never published`}>
             <pre className="max-h-72 overflow-auto rounded-md bg-[#0B0D14] text-[#E6EAF0] p-3 text-[12px] leading-relaxed">{q.reference_solution}</pre>
           </Field>
+          {q.brute_force_solution && (
+            <Field label={`Brute-force solution (${q.reference_solution_language}) · used only to cross-check, admin only, never published`}>
+              <pre className="max-h-72 overflow-auto rounded-md bg-[#1A1D29] text-[#E6EAF0] p-3 text-[12px] leading-relaxed">{q.brute_force_solution}</pre>
+            </Field>
+          )}
           <Field label="Editorial (stored in the AI index, not shown to players)">
             <textarea className={input} rows={4} disabled={!editable} value={q.editorial || ''} onChange={(e) => set('editorial', e.target.value)} />
           </Field>

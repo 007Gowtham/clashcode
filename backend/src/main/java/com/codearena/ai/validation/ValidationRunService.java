@@ -27,6 +27,10 @@ import java.util.concurrent.Executors;
 /**
  * Runs a Tenora-generated reference solution through the real judge sandbox.
  *
+ * <p>Two modes. Validate: every test has an expectedOutput; passed = all match. Execute: no test has
+ * one; the run only reports each case's stdout in {@code results} (Tenora uses them as expected
+ * outputs and to cross-check a brute-force solution); passed = every case ran without an error.
+ *
  * <p>A validation run is a system run: it is never saved as a {@link Submission}, has no user or
  * room, and so can never count toward a contest or a leaderboard. Runs live in memory for an hour.
  */
@@ -43,6 +47,12 @@ public class ValidationRunService {
 
     public record FailedTest(int index, String verdict, String expected, String actual) {}
 
+    /** One case of an execute run: verdict OK, or the error (TIME_LIMIT_EXCEEDED, RUNTIME_ERROR, ...). */
+    public record CaseResult(int index, String verdict, String output) {}
+
+    /** Outputs above this are not trusted as expected outputs (the sandbox reads back at most 64 KB). */
+    private static final int MAX_EXEC_OUTPUT = 60_000;
+
     /** Mutable state of one run; read by the GET endpoint while the executor fills it in. */
     public static final class Run {
         final Instant createdAt = Instant.now();
@@ -50,6 +60,7 @@ public class ValidationRunService {
         volatile boolean passed;
         volatile String message = "";
         volatile List<FailedTest> failedTests = List.of();
+        volatile List<CaseResult> results = null;  // execute mode only
 
         public Map<String, Object> toJson() {
             Map<String, Object> out = new LinkedHashMap<>();
@@ -57,6 +68,7 @@ public class ValidationRunService {
             out.put("passed", passed);
             out.put("message", message);
             out.put("failedTests", failedTests);
+            if (results != null) out.put("results", results);
             return out;
         }
     }
@@ -82,6 +94,10 @@ public class ValidationRunService {
         if (tests == null || tests.isEmpty() || tests.size() > MAX_TESTS) {
             throw new IllegalArgumentException("between 1 and " + MAX_TESTS + " tests are required");
         }
+        long withExpected = tests.stream().filter(t -> t.expectedOutput() != null).count();
+        if (withExpected != 0 && withExpected != tests.size()) {
+            throw new IllegalArgumentException("give expectedOutput for every test (validate) or for none (execute)");
+        }
         runs.entrySet().removeIf(e -> e.getValue().createdAt.isBefore(Instant.now().minus(KEEP)));
 
         String runId = UUID.randomUUID().toString();
@@ -97,6 +113,7 @@ public class ValidationRunService {
 
     private void execute(String runId, Run run, ProgrammingLanguage lang, String code, List<TestIn> tests) {
         run.status = "RUNNING";
+        boolean executeOnly = tests.stream().allMatch(t -> t.expectedOutput() == null);
         try {
             // Transient: never persisted, so it cannot reach a leaderboard.
             Submission system = Submission.builder()
@@ -117,6 +134,10 @@ public class ValidationRunService {
             }
 
             SandboxResult result = sandboxRunner.execute(system, cases, TIME_LIMIT_MS, MEMORY_LIMIT_MB);
+            if (executeOnly) {
+                finishExecute(runId, run, result, cases.size());
+                return;
+            }
 
             List<FailedTest> failed = new ArrayList<>();
             for (SampleResult r : result.getSampleResults()) {
@@ -148,6 +169,40 @@ public class ValidationRunService {
         } finally {
             run.status = "DONE";
         }
+    }
+
+    /** Execute mode: a case is OK when it ran cleanly (its "WRONG_ANSWER" only means it differed from ""). */
+    private void finishExecute(String runId, Run run, SandboxResult result, int total) {
+        List<CaseResult> results = new ArrayList<>();
+        List<FailedTest> failed = new ArrayList<>();
+        for (SampleResult r : result.getSampleResults()) {
+            String v = r.getVerdict() == null ? Verdict.ACCEPTED.name() : r.getVerdict();
+            String out = r.getActualOutput() == null ? "" : r.getActualOutput();
+            boolean ok = v.equals(Verdict.ACCEPTED.name()) || v.equals(Verdict.WRONG_ANSWER.name());
+            if (ok && out.length() > MAX_EXEC_OUTPUT) {
+                ok = false;
+                v = "OUTPUT_TOO_LARGE";
+            }
+            int index = r.getOrderIndex() - 1;
+            results.add(new CaseResult(index, ok ? "OK" : v, ok ? out : cap(out)));
+            if (!ok) failed.add(new FailedTest(index, v, "", cap(out)));
+        }
+        if (results.size() < total) {
+            // Compile error or sandbox failure: no case ran
+            String v = result.getVerdict() == null ? "INTERNAL_ERROR" : result.getVerdict().name();
+            for (int i = results.size(); i < total; i++) {
+                results.add(new CaseResult(i, v, ""));
+            }
+            failed.add(new FailedTest(0, v, "", cap(result.getCompilerOutput())));
+        }
+        run.results = results;
+        run.failedTests = failed;
+        run.passed = failed.isEmpty();
+        run.message = run.passed
+                ? "Ran all " + total + " inputs"
+                : failed.size() + " of " + total + " inputs failed (" + failed.get(0).verdict() + ")"
+                    + (result.getCompilerOutput() != null ? ": " + cap(result.getCompilerOutput()) : "");
+        log.info("Tenora execute run {} finished: {} of {} inputs ok", runId, total - failed.size(), total);
     }
 
     static ProgrammingLanguage parseLanguage(String language) {
