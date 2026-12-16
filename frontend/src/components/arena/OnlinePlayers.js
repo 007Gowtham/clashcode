@@ -2,26 +2,43 @@
 
 import { useEffect, useState } from 'react';
 import { chatApi } from '@/lib/api';
+import { createStompClient } from '@/lib/stomp';
 import { Avatar } from '@/components/ui/Avatar';
 
-const REFRESH_MS = 15000;
+const FALLBACK_REFRESH_MS = 30000;
 
-/** "Online players" list (reference image's Members list): avatar + green dot, name, status. */
+/**
+ * "Online players": the full list is fetched whenever the socket (re)connects, then kept live by
+ * /topic/presence.online, which the server broadcasts to everyone on every online/offline change.
+ */
 export default function OnlinePlayers({ me }) {
   const [players, setPlayers] = useState(null);
 
   useEffect(() => {
     let alive = true;
-    const load = () =>
-      chatApi
-        .online()
-        .then((rows) => alive && setPlayers(Array.isArray(rows) ? rows : []))
-        .catch(() => alive && setPlayers((p) => p ?? []));
+    const apply = (rows) => alive && setPlayers(Array.isArray(rows) ? rows : []);
+    const load = () => chatApi.online().then(apply).catch(() => alive && setPlayers((p) => p ?? []));
+
     load();
-    const id = setInterval(load, REFRESH_MS);
+    const client = createStompClient({
+      onConnect: () => {
+        // This connection is now registered as online: fetch the full list, then follow live changes
+        load();
+        client.subscribe('/topic/presence.online', (message) => {
+          try {
+            apply(JSON.parse(message.body));
+          } catch {
+            load();
+          }
+        });
+      },
+    });
+    client?.activate();
+    const id = setInterval(load, FALLBACK_REFRESH_MS);  // safety net only
     return () => {
       alive = false;
       clearInterval(id);
+      client?.deactivate();
     };
   }, []);
 

@@ -898,6 +898,7 @@ function RoomDetailsContent({ params }) {
               <ResizeHandle direction="horizontal" onMouseDown={startVerticalDrag} />
               <div className="ws-card shrink-0">
                 <TestCaseConsole
+                  key={activeProblemId || 'none'}
                   sampleCases={activeContestProblem?.sampleTestCases || []}
                   submissionResult={runResult}
                   executing={executingHere && executingMode === 'RUN'}

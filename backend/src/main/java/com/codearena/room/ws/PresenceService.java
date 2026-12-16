@@ -1,5 +1,7 @@
 package com.codearena.room.ws;
 
+import org.springframework.context.ApplicationEventPublisher;
+
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import lombok.extern.slf4j.Slf4j;
@@ -24,15 +26,25 @@ public class PresenceService {
     // Map of sessionId -> userId
     private final Map<String, UUID> sessionToUser = new ConcurrentHashMap<>();
 
-    public PresenceService(MeterRegistry meterRegistry) {
+    private final ApplicationEventPublisher events;
+
+    /** Published when a user goes online (first session) or offline (last session closed). */
+    public record PresenceChangedEvent(UUID userId, boolean online) {}
+
+    public PresenceService(MeterRegistry meterRegistry, ApplicationEventPublisher events) {
+        this.events = events;
         Gauge.builder("websocket_connections", this, PresenceService::getActiveConnectionCount)
                 .description("Number of active WebSocket connections")
                 .register(meterRegistry);
     }
 
     public void registerSession(UUID userId, String sessionId) {
+        boolean wasOnline = isUserOnline(userId);
         userSessions.computeIfAbsent(userId, k -> ConcurrentHashMap.newKeySet()).add(sessionId);
         sessionToUser.put(sessionId, userId);
+        if (!wasOnline) {
+            events.publishEvent(new PresenceChangedEvent(userId, true));
+        }
         log.debug("User {} connected session {}. Total user sessions: {}",
                 userId, sessionId, userSessions.get(userId).size());
     }
@@ -46,6 +58,7 @@ public class PresenceService {
                 if (sessions.isEmpty()) {
                     userSessions.remove(userId);
                     log.debug("User {} went completely offline", userId);
+                    events.publishEvent(new PresenceChangedEvent(userId, false));
                 }
             }
         }
