@@ -114,6 +114,7 @@ export default function Navbar() {
   ];
   if (mounted && user && user.role === 'ROLE_ADMIN') {
     navLinks.push({ href: '/admin/problems', label: 'Problem lab (admin)', icon: 'shield', tone: 'mint' });
+    navLinks.push({ href: '/admin/ai', label: 'AI question lab (admin)', icon: 'shield', tone: 'mint' });
   }
 
   const isActive = (href) =>

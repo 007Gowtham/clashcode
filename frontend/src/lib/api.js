@@ -164,6 +164,20 @@ export const submissionsApi = {
     apiFetch(`/submissions/room/${roomId}/leaderboard`, { method: 'GET' }),
 };
 
+// 6. AI (Tenora): contest recaps and admin question drafts
+export const aiApi = {
+  getRecap: (roomId) => apiFetch(`/submissions/room/${roomId}/ai-recap`, { method: 'GET' }),
+  retryRecap: (roomId) => apiFetch(`/submissions/room/${roomId}/ai-recap/retry`, { method: 'POST' }),
+
+  listDrafts: () => apiFetch('/admin/ai/questions', { method: 'GET' }),
+  getDraft: (id) => apiFetch(`/admin/ai/questions/${id}`, { method: 'GET' }),
+  generate: (body) => apiFetch('/admin/ai/questions/generate', { method: 'POST', body }),
+  updateDraft: (id, question) => apiFetch(`/admin/ai/questions/${id}`, { method: 'PUT', body: question }),
+  approveDraft: (id, body) => apiFetch(`/admin/ai/questions/${id}/approve`, { method: 'POST', body: body || {} }),
+  revalidateDraft: (id) => apiFetch(`/admin/ai/questions/${id}/revalidate`, { method: 'POST' }),
+  discardDraft: (id) => apiFetch(`/admin/ai/questions/${id}/discard`, { method: 'POST' }),
+};
+
 
 export const chatApi = {
   recent: (limit = 50) => apiFetch(`/chat/global?limit=${limit}`, { method: 'GET' }),

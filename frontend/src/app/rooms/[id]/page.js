@@ -25,6 +25,7 @@ import { IconRail } from '@/components/arena/IconRail';
 import ProfileMenu from '@/components/arena/ProfileMenu';
 import GlobalChat from '@/components/arena/GlobalChat';
 import { Avatar } from '@/components/ui/Avatar';
+import { AiRecap } from '@/components/arena/AiRecap';
 import { Badge } from '@/components/ui/Badge';
 import { Icon } from '@/components/ui/Icon';
 import { Sticker } from '@/components/fun/Sticker';
@@ -937,6 +938,10 @@ function RoomDetailsContent({ params }) {
                 </div>
               ))}
             </div>
+          )}
+
+          {(finalResults?.roomId || room.id) && (
+            <AiRecap roomId={finalResults?.roomId || room.id} currentUserId={user?.id} />
           )}
 
           {awards.length > 0 && (

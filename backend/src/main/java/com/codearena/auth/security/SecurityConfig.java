@@ -66,6 +66,8 @@ public class SecurityConfig {
                 .requestMatchers("/actuator", "/actuator/**").hasRole("ADMIN")
                 .requestMatchers("/ws", "/ws/**").permitAll()
                 .requestMatchers("/error").permitAll()
+                // Tenora calls these service-to-service; the controller checks X-Tenora-Secret
+                .requestMatchers("/internal/tenora/**").permitAll()
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
         );

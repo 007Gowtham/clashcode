@@ -251,6 +251,7 @@ public class DockerSandboxRunner implements SandboxRunner {
                         .expectedOutput(tc.getExpectedOutput())
                         .actualOutput(caseVerdict == Verdict.RUNTIME_ERROR && stdout.isBlank() ? stderr : stdout)
                         .passed(casePassed)
+                        .verdict(caseVerdict.name())
                         .runtimeMs(runtimeMs)
                         .memoryKb(memoryKb)
                         .build());

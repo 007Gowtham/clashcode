@@ -107,6 +107,10 @@ services:
       DOCKER_HOST: tcp://judge-dind:2375
       CLASHCODE_JUDGE_WORKDIR: /judge-work
       CLASHCODE_JUDGE_WORKERS: ${CLASHCODE_JUDGE_WORKERS:-3}
+      TENORA_BASE_URL: ${TENORA_BASE_URL:-http://tenora:8000}
+      TENORA_PROJECT_ID: ${TENORA_PROJECT_ID:-clashcode}
+      TENORA_API_KEY: ${TENORA_API_KEY:-}
+      TENORA_SHARED_SECRET: ${TENORA_SHARED_SECRET:-}
     volumes:
       - judge_work:/judge-work
     depends_on:
@@ -136,8 +140,46 @@ services:
     depends_on:
       - backend
 
+  # --- Tenora AI service (RAG + generation), built from its own repo (TENORA_PATH) ---
+  tenora-db:
+    image: pgvector/pgvector:pg17
+    container_name: clashcode-tenora-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tenora
+      POSTGRES_PASSWORD: tenora
+      POSTGRES_DB: tenora
+    volumes:
+      - tenora_db:/var/lib/postgresql/data
+      - ${TENORA_PATH:-../../../Music/tenora}/sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tenora -d tenora"]
+      interval: 3s
+      retries: 20
+
+  tenora:
+    build: ${TENORA_PATH:-../../../Music/tenora}
+    container_name: clashcode-tenora
+    restart: unless-stopped
+    env_file:
+      - path: ${TENORA_PATH:-../../../Music/tenora}/.env   # GEMINI_API_KEY lives there
+        required: false
+    environment:
+      DATABASE_URL: postgresql://tenora:tenora@tenora-db:5432/tenora
+      # Tenora runs each generated reference solution through ClashCode's judge
+      VALIDATOR_BASE_URL: http://backend:8080
+      VALIDATOR_SHARED_SECRET: ${TENORA_SHARED_SECRET:-}
+      # Read-only source for scripts.backfill_problems
+      SOURCE_DATABASE_URL: postgresql://${DB_USERNAME:-codearena}:${DB_PASSWORD:-codearena_secret}@postgres:5432/${DB_NAME:-codearena_auth}
+    ports:
+      - "127.0.0.1:${TENORA_HOST_PORT:-8001}:8000"   # API docs at http://localhost:8001/docs
+    depends_on:
+      tenora-db:
+        condition: service_healthy
+
 volumes:
   postgres_data:
   redis_data:
   judge_dind_data:
   judge_work:
+  tenora_db:

@@ -83,3 +83,12 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}
+
+# Tenora AI service (contest recaps, admin question generation). Empty base-url or api-key = AI off.
+clashcode:
+  tenora:
+    base-url: ${TENORA_BASE_URL:}
+    project-id: ${TENORA_PROJECT_ID:clashcode}
+    api-key: ${TENORA_API_KEY:}
+    shared-secret: ${TENORA_SHARED_SECRET:}   # Tenora sends it as X-Tenora-Secret to /internal/tenora/**
+    job-timeout-minutes: ${TENORA_JOB_TIMEOUT_MINUTES:15}
