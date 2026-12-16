@@ -36,7 +36,7 @@ function ArrowDot({ light }) {
 
 function Section({ id, className = '', children }) {
   return (
-    <section id={id} className={`rounded-[22px] px-6 sm:px-12 lg:px-16 py-16 sm:py-24 ${className}`}>
+    <section id={id} className={`rounded-[14px] px-6 sm:px-10 lg:px-12 py-12 sm:py-16 ${className}`}>
       {children}
     </section>
   );
@@ -140,9 +140,9 @@ export default function Home() {
         @media (prefers-reduced-motion: reduce) { .cc-float { animation: none; } }
       `}</style>
 
-      <div className="max-w-[1280px] mx-auto px-3 sm:px-5 py-4 sm:py-6 space-y-4">
+      <div className="max-w-[1100px] mx-auto px-3 sm:px-5 py-5 sm:py-8 space-y-5">
         {/* =============== HERO =============== */}
-        <section className="bg-white rounded-[22px] px-6 sm:px-12 lg:px-16 pt-6 pb-14 sm:pb-16">
+        <section className="bg-white rounded-[14px] px-6 sm:px-10 lg:px-12 pt-5 pb-10 sm:pb-12">
           {/* nav */}
           <nav className="flex items-center gap-4">
             <Link href="/" className="inline-flex items-center gap-2.5">
@@ -167,8 +167,8 @@ export default function Home() {
           </nav>
 
           {/* headline */}
-          <div className="mt-14 sm:mt-20 grid lg:grid-cols-[1.25fr_1fr] gap-8 items-end">
-            <h1 className="text-[44px] sm:text-[60px] lg:text-[72px] leading-[1.02] font-medium tracking-[-0.02em]">
+          <div className="mt-10 sm:mt-9 grid lg:grid-cols-[1.25fr_1fr] gap-8 items-end">
+            <h1 className="text-[38px] sm:text-[48px] lg:text-[58px] leading-[1.02] font-medium tracking-[-0.02em]">
               Great code comes from a
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/retro-computer.svg" alt="" className="inline-block h-[0.95em] w-auto align-[-0.14em] mx-[0.14em] -rotate-[5deg]" />
@@ -190,9 +190,9 @@ export default function Home() {
           </div>
 
           {/* hero cards */}
-          <div className="mt-12 grid lg:grid-cols-[1.25fr_1fr] gap-4">
+          <div className="mt-9 grid lg:grid-cols-[1.25fr_1fr] gap-4">
             {/* product shot */}
-            <div className="relative rounded-[18px] bg-[#161616] overflow-hidden min-h-[330px]">
+            <div className="relative rounded-[18px] bg-[#161616] overflow-hidden min-h-[300px]">
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(5,103,253,0.35),transparent_60%)]" />
               <div className="relative h-11 flex items-center gap-1.5 px-4 border-b border-white/10">
                 <i className="w-2.5 h-2.5 rounded-full bg-[#FF5F57]" /><i className="w-2.5 h-2.5 rounded-full bg-[#FEBC2E]" /><i className="w-2.5 h-2.5 rounded-full bg-[#28C840]" />
@@ -248,14 +248,14 @@ seen, total, count = defaultdict(int, {'{'}0: 1{'}'}), 0, 0{'\n'}
         {/* =============== ABOUT =============== */}
         <Section id="about" className="bg-white">
           <Chip>About ClashCode</Chip>
-          <p className="mt-6 text-[24px] sm:text-[32px] leading-[1.3] font-medium tracking-[-0.01em] max-w-[1000px]">
+          <p className="mt-6 text-[20px] sm:text-[26px] leading-[1.35] font-medium tracking-[-0.01em] max-w-[1000px]">
             We turn practice into a game you play with friends: real problems, a real judge and a live scoreboard, with AI that{' '}
             <span className="text-[#9A9A9A]">explains how the contest went and helps admins write new problems that are actually correct.</span>
           </p>
-          <div className="mt-14 grid lg:grid-cols-[1.4fr_1px_1fr] gap-10 items-end">
+          <div className="mt-10 grid lg:grid-cols-[1.4fr_1px_1fr] gap-10 items-end">
             {/* chart */}
             <div>
-              <div className="flex items-end gap-6 sm:gap-10 h-[240px]">
+              <div className="flex items-end gap-6 sm:gap-10 h-[200px]">
                 {[
                   { v: 7, label: 'Accepted', color: BLUE },
                   { v: 4, label: 'Wrong answer', color: LIME },
@@ -264,7 +264,7 @@ seen, total, count = defaultdict(int, {'{'}0: 1{'}'}), 0, 0{'\n'}
                 ].map((b) => (
                   <div key={b.label} className="flex-1 flex flex-col items-center justify-end h-full">
                     <span className="text-[22px] sm:text-[26px] font-medium">{b.v}</span>
-                    <span className="mt-2 w-full max-w-[110px] rounded-xl" style={{ height: `${(b.v / 7) * 170}px`, background: b.color }} />
+                    <span className="mt-2 w-full max-w-[110px] rounded-xl" style={{ height: `${(b.v / 7) * 140}px`, background: b.color }} />
                     <span className="mt-3 text-[12.5px] font-medium text-[#6B6B6B] text-center">{b.label}</span>
                   </div>
                 ))}
@@ -274,15 +274,15 @@ seen, total, count = defaultdict(int, {'{'}0: 1{'}'}), 0, 0{'\n'}
             <span className="hidden lg:block w-px h-full bg-[#E7E7E8]" />
             <div className="space-y-8">
               <div>
-                <div className="text-[52px] sm:text-[60px] leading-none font-medium tracking-[-0.02em] cc-display">4</div>
+                <div className="text-[40px] sm:text-[48px] leading-none font-medium tracking-[-0.02em] cc-display">4</div>
                 <div className="mt-2 text-[16px] font-medium text-[#6B6B6B]">Languages judged live</div>
               </div>
               <div>
-                <div className="text-[52px] sm:text-[60px] leading-none font-medium tracking-[-0.02em] cc-display">100</div>
+                <div className="text-[40px] sm:text-[48px] leading-none font-medium tracking-[-0.02em] cc-display">100</div>
                 <div className="mt-2 text-[16px] font-medium text-[#6B6B6B]">Players per room, max</div>
               </div>
               <div>
-                <div className="text-[52px] sm:text-[60px] leading-none font-medium tracking-[-0.02em] cc-display">0</div>
+                <div className="text-[40px] sm:text-[48px] leading-none font-medium tracking-[-0.02em] cc-display">0</div>
                 <div className="mt-2 text-[16px] font-medium text-[#6B6B6B]">Test outputs guessed by AI</div>
               </div>
             </div>
@@ -293,9 +293,9 @@ seen, total, count = defaultdict(int, {'{'}0: 1{'}'}), 0, 0{'\n'}
         <Section id="features" className="bg-[#F7F7F8]">
           <div className="text-center">
             <Chip>Our features</Chip>
-            <h2 className="mt-5 text-[34px] sm:text-[48px] leading-[1.08] font-medium tracking-[-0.02em]">Everything you need for a great clash</h2>
+            <h2 className="mt-5 text-[28px] sm:text-[38px] leading-[1.08] font-medium tracking-[-0.02em]">Everything you need for a great clash</h2>
           </div>
-          <div className="mt-12 grid lg:grid-cols-2 gap-4">
+          <div className="mt-9 grid lg:grid-cols-2 gap-4">
             {/* leaderboard */}
             <div className="rounded-[20px] bg-white p-7 sm:p-8">
               <div className="flex items-center gap-2.5">
@@ -361,10 +361,10 @@ seen, total, count = defaultdict(int, {'{'}0: 1{'}'}), 0, 0{'\n'}
         {/* =============== MODES (tabs) =============== */}
         <Section id="modes" className="bg-white">
           <Chip>Ways to play</Chip>
-          <h2 className="mt-5 text-[34px] sm:text-[48px] leading-[1.08] font-medium tracking-[-0.02em] max-w-[700px]">
+          <h2 className="mt-5 text-[28px] sm:text-[38px] leading-[1.08] font-medium tracking-[-0.02em] max-w-[700px]">
             One arena, four ways to sharpen your code
           </h2>
-          <div className="mt-12 grid lg:grid-cols-[1.1fr_1fr] gap-10 items-start">
+          <div className="mt-9 grid lg:grid-cols-[1.1fr_1fr] gap-10 items-start">
             <div>
               <h3 className="text-[22px] font-medium" style={{ color: BLUE }}>{active.title}</h3>
               <p className="mt-2 text-[16px] font-medium text-[#55585F] max-w-[480px]">{active.text}</p>
@@ -419,8 +419,8 @@ seen, total, count = defaultdict(int, {'{'}0: 1{'}'}), 0, 0{'\n'}
         {/* =============== RECAP SHOWCASE =============== */}
         <Section className="bg-[#F7F7F8]">
           <Chip>AI contest recap</Chip>
-          <h2 className="mt-5 text-[34px] sm:text-[48px] leading-[1.08] font-medium tracking-[-0.02em]">Every clash ends with a story</h2>
-          <div className="mt-10 rounded-[20px] bg-white p-7 sm:p-10 grid lg:grid-cols-[1fr_auto] gap-8 items-center">
+          <h2 className="mt-5 text-[28px] sm:text-[38px] leading-[1.08] font-medium tracking-[-0.02em]">Every clash ends with a story</h2>
+          <div className="mt-8 rounded-[20px] bg-white p-7 sm:p-10 grid lg:grid-cols-[1fr_auto] gap-8 items-center">
             <div>
               <div className="text-[12.5px] font-medium tracking-[0.06em] uppercase text-[#7C3AED]">✦ Sample recap · written by AI</div>
               <p className="mt-3 text-[22px] sm:text-[28px] leading-[1.3] font-medium">“{RECAP.headline}.”</p>
@@ -448,10 +448,10 @@ seen, total, count = defaultdict(int, {'{'}0: 1{'}'}), 0, 0{'\n'}
         <Section className="bg-white">
           <div className="text-center">
             <Chip>Roles</Chip>
-            <h2 className="mt-5 text-[34px] sm:text-[48px] leading-[1.08] font-medium tracking-[-0.02em]">Play, host or curate</h2>
+            <h2 className="mt-5 text-[28px] sm:text-[38px] leading-[1.08] font-medium tracking-[-0.02em]">Play, host or curate</h2>
             <p className="mt-3 text-[16px] font-medium text-[#6B6B6B]">ClashCode is free to play and free to host.</p>
           </div>
-          <div className="mt-12 grid md:grid-cols-3 gap-4">
+          <div className="mt-9 grid md:grid-cols-3 gap-4">
             {ROLES.map((r) => (
               <div key={r.name} className={`rounded-[20px] p-7 flex flex-col ${r.featured ? 'text-white md:-translate-y-2 shadow-[0_24px_48px_-20px_rgba(5,103,253,0.6)]' : 'bg-[#F7F7F8]'}`} style={r.featured ? { background: BLUE } : undefined}>
                 <div className="flex items-center gap-3">
@@ -489,7 +489,7 @@ seen, total, count = defaultdict(int, {'{'}0: 1{'}'}), 0, 0{'\n'}
           <div className="grid lg:grid-cols-[1fr_1.2fr] gap-10 items-center">
             <div>
               <Chip>How it works</Chip>
-              <h2 className="mt-5 text-[34px] sm:text-[48px] leading-[1.08] font-medium tracking-[-0.02em]">From lobby to leaderboard in four steps</h2>
+              <h2 className="mt-5 text-[28px] sm:text-[38px] leading-[1.08] font-medium tracking-[-0.02em]">From lobby to leaderboard in four steps</h2>
               <div className="mt-8 flex items-center gap-4">
                 <button type="button" aria-label="Previous step" onClick={() => setStep((s) => (s + STEPS.length - 1) % STEPS.length)} className="w-10 h-10 rounded-full bg-[#161616] text-white inline-flex items-center justify-center rotate-180 hover:bg-[#262626]"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
                 <span className="flex-1 max-w-[200px] h-1 rounded-full bg-[#E4E4E7] overflow-hidden">
@@ -513,11 +513,11 @@ seen, total, count = defaultdict(int, {'{'}0: 1{'}'}), 0, 0{'\n'}
         </Section>
 
         {/* =============== CTA =============== */}
-        <section className="relative rounded-[22px] px-6 sm:px-12 lg:px-16 py-16 sm:py-20 text-white overflow-hidden" style={{ background: BLUE }}>
+        <section className="relative rounded-[14px] px-6 sm:px-10 lg:px-12 py-12 sm:py-16 text-white overflow-hidden" style={{ background: BLUE }}>
           <div className="absolute -right-24 -top-24 w-[420px] h-[420px] rounded-full bg-[radial-gradient(closest-side,rgba(210,247,0,0.35),transparent)]" />
           <div className="relative grid lg:grid-cols-[1.4fr_1fr] gap-8 items-center">
             <div>
-              <h2 className="text-[36px] sm:text-[54px] leading-[1.04] font-medium tracking-[-0.02em]">Ready for your first clash?</h2>
+              <h2 className="text-[30px] sm:text-[42px] leading-[1.04] font-medium tracking-[-0.02em]">Ready for your first clash?</h2>
               <p className="mt-4 text-[17px] font-medium text-white/80 max-w-[520px]">Grab a friend, open a room and let the judge decide. It takes less than a minute.</p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link href={playHref} className="h-12 pl-6 pr-1.5 inline-flex items-center gap-3 rounded-full bg-white text-[#161616] text-[15.5px] font-medium hover:bg-[#F1F5FF]">
@@ -527,12 +527,12 @@ seen, total, count = defaultdict(int, {'{'}0: 1{'}'}), 0, 0{'\n'}
               </div>
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/retro-computer.svg" alt="" className="hidden lg:block justify-self-center h-44 w-auto -rotate-[8deg] drop-shadow-2xl" />
+            <img src="/retro-computer.svg" alt="" className="hidden lg:block justify-self-center h-36 w-auto -rotate-[8deg] drop-shadow-2xl" />
           </div>
         </section>
 
         {/* =============== FOOTER =============== */}
-        <footer className="bg-white rounded-[22px] px-6 sm:px-12 lg:px-16 py-12">
+        <footer className="bg-white rounded-[14px] px-6 sm:px-10 lg:px-12 py-10">
           <div className="grid sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr] gap-10">
             <div>
               <span className="inline-flex items-center gap-2.5">
