@@ -675,6 +675,9 @@ function RoomDetailsContent({ params }) {
     const [mm] = (timeLeft || '').split(':');
     const timerUrgent = timeLeft !== '--:--' && Number(mm) < 5;
     const stackMembers = members.slice(0, 4);
+    const hostMember = members.find((m) => m.userId === room.adminId);
+    const battleHostName = hostMember?.displayName || hostMember?.username || room.adminUsername || '';
+    const hostTeamId = hostMember?.teamId || null;
     const extraMembers = Math.max(0, members.length - stackMembers.length);
     const teammates = isTeamMode && myTeam?.members ? myTeam.members.filter((m) => m.userId !== user?.id) : [];
 
@@ -718,6 +721,7 @@ function RoomDetailsContent({ params }) {
             {room.mode && <DifficultyPill value={room.mode} />}
             <span className="hidden sm:inline text-[14.5px] text-[#9AA0AE] whitespace-nowrap">
               {members.length} {members.length === 1 ? 'Player' : 'Players'}
+              {battleHostName && <> · hosted by <span className="font-medium text-[#C98A00]">{battleHostName}</span></>}
             </span>
           </>
         }
@@ -725,7 +729,12 @@ function RoomDetailsContent({ params }) {
           <>
             <div className="hidden md:flex -space-x-2 mr-2">
               {stackMembers.map((m) => (
-                <Avatar key={m.userId} name={m.displayName || m.username} avatar={m.avatarKey} size="md" plain className="ring-2 ring-white" />
+                <span key={m.userId} className="relative" title={`${m.displayName || m.username}${m.userId === room.adminId ? ' (host)' : ''}`}>
+                  <Avatar name={m.displayName || m.username} avatar={m.avatarKey} size="md" plain className={m.userId === room.adminId ? 'ring-2 ring-[#F5B82E]' : 'ring-2 ring-white'} />
+                  {m.userId === room.adminId && (
+                    <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 text-[11px] leading-none" aria-label="Host">👑</span>
+                  )}
+                </span>
               ))}
               {extraMembers > 0 && (
                 <span className="w-9 h-9 rounded-full ring-2 ring-white bg-[#E6F8F4] text-[14px] font-semibold text-[#22B39B] inline-flex items-center justify-center">
@@ -848,6 +857,7 @@ function RoomDetailsContent({ params }) {
                     {leaderboardScores.map((row, idx) => {
                       const isMe = row.userId === user?.id || (isTeamMode && row.teamId === myTeam?.id);
                       const name = row.username || row.teamName || 'Participant';
+                      const isHostRow = row.userId ? row.userId === room.adminId : Boolean(row.teamId && row.teamId === hostTeamId);
                       return (
                         <li
                           key={row.userId || row.teamId || idx}
@@ -858,6 +868,7 @@ function RoomDetailsContent({ params }) {
                           <span className="flex-1 min-w-0 text-[14px] font-medium text-[#1E2130] truncate">
                             {name}
                             {isMe && <span className="ml-1.5 text-[12px] font-normal text-[#0866FF]">(you)</span>}
+                            {isHostRow && <span className="ml-1.5 h-[18px] px-1.5 inline-flex items-center rounded bg-[#FFF6E0] text-[10.5px] font-semibold uppercase text-[#C98A00] align-middle">Host</span>}
                           </span>
                           <span className="text-[14px] font-semibold text-[#1E2130] tabular-nums">{row.score || 0}</span>
                           <span className="text-[12px] text-[#A3A7B1]">pts</span>
@@ -877,6 +888,7 @@ function RoomDetailsContent({ params }) {
               <PanelTab key={m.userId}>
                 <Avatar name={m.displayName || m.username} avatar={m.avatarKey} size="xs" plain />
                 {m.displayName || m.username}
+                {m.userId === room.adminId && <span className="ml-1.5 h-[18px] px-1.5 inline-flex items-center rounded bg-[#FFF6E0] text-[10.5px] font-semibold uppercase text-[#C98A00] align-middle">Host</span>}
               </PanelTab>
             ))}
           </>
