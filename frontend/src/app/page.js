@@ -36,8 +36,8 @@ function ArrowDot({ light }) {
 
 function Section({ id, className = '', children }) {
   return (
-    <section id={id} className={`px-6 sm:px-10 py-20 sm:py-28 ${className}`}>
-      <div className="max-w-[1200px] mx-auto">{children}</div>
+    <section id={id} className={`rounded-[22px] px-6 sm:px-12 lg:px-16 py-16 sm:py-24 ${className}`}>
+      {children}
     </section>
   );
 }
@@ -132,7 +132,7 @@ export default function Home() {
   const active = MODES.find((m) => m.key === mode);
 
   return (
-    <div className="cc-landing h-full w-full overflow-y-auto bg-white text-[#0A0A0A] antialiased" style={{ fontFamily: 'var(--font-display), system-ui, sans-serif' }}>
+    <div className="cc-landing h-full w-full overflow-y-auto bg-[#EDEDEE] text-[#0A0A0A] antialiased" style={{ fontFamily: 'var(--font-display), system-ui, sans-serif' }}>
       <style>{`
         .cc-landing h1, .cc-landing h2, .cc-landing h3 { font-family: var(--font-display), system-ui, sans-serif; }
         @keyframes cc-float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-5px) } }
@@ -140,10 +140,11 @@ export default function Home() {
         @media (prefers-reduced-motion: reduce) { .cc-float { animation: none; } }
       `}</style>
 
-      <div>
-        {/* =============== NAV (sticky, full width) =============== */}
-        <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-black/[0.06]">
-          <nav className="max-w-[1200px] mx-auto px-6 sm:px-10 h-[76px] flex items-center gap-4">
+      <div className="max-w-[1280px] mx-auto px-3 sm:px-5 py-4 sm:py-6 space-y-4">
+        {/* =============== HERO =============== */}
+        <section className="bg-white rounded-[22px] px-6 sm:px-12 lg:px-16 pt-6 pb-14 sm:pb-16">
+          {/* nav */}
+          <nav className="flex items-center gap-4">
             <Link href="/" className="inline-flex items-center gap-2.5">
               <span className="w-9 h-9 rounded-[10px] inline-flex items-center justify-center text-white" style={{ background: BLUE }}>
                 <Icon name="code" size={19} strokeWidth={2.6} />
@@ -164,15 +165,9 @@ export default function Home() {
               <ArrowDot light />
             </Link>
           </nav>
-        </header>
-
-        {/* =============== HERO =============== */}
-        <section className="relative bg-white px-6 sm:px-10 pt-6 pb-20 sm:pb-24 overflow-hidden">
-          <div className="absolute -top-40 right-0 w-[700px] h-[500px] rounded-full bg-[radial-gradient(closest-side,rgba(29,91,255,0.10),transparent)] pointer-events-none" />
-          <div className="relative max-w-[1200px] mx-auto">
 
           {/* headline */}
-          <div className="mt-12 sm:mt-16 grid lg:grid-cols-[1.25fr_1fr] gap-8 items-end">
+          <div className="mt-14 sm:mt-20 grid lg:grid-cols-[1.25fr_1fr] gap-8 items-end">
             <h1 className="text-[44px] sm:text-[60px] lg:text-[72px] leading-[1.02] font-semibold tracking-[-0.02em]">
               Great code comes from a
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -248,11 +243,10 @@ seen, total, count = defaultdict(int, {'{'}0: 1{'}'}), 0, 0{'\n'}
               </Link>
             </div>
           </div>
-          </div>
         </section>
 
         {/* =============== ABOUT =============== */}
-        <Section id="about" className="bg-white border-t border-black/[0.06]">
+        <Section id="about" className="bg-white">
           <Chip>About ClashCode</Chip>
           <p className="mt-6 text-[24px] sm:text-[32px] leading-[1.3] font-semibold tracking-[-0.01em] max-w-[1000px]">
             We turn practice into a game you play with friends: real problems, a real judge and a live scoreboard, with AI that{' '}
@@ -519,9 +513,9 @@ seen, total, count = defaultdict(int, {'{'}0: 1{'}'}), 0, 0{'\n'}
         </Section>
 
         {/* =============== CTA =============== */}
-        <section className="relative px-6 sm:px-10 py-20 sm:py-28 text-white overflow-hidden" style={{ background: BLUE }}>
+        <section className="relative rounded-[22px] px-6 sm:px-12 lg:px-16 py-16 sm:py-20 text-white overflow-hidden" style={{ background: BLUE }}>
           <div className="absolute -right-24 -top-24 w-[420px] h-[420px] rounded-full bg-[radial-gradient(closest-side,rgba(215,255,58,0.35),transparent)]" />
-          <div className="relative max-w-[1200px] mx-auto grid lg:grid-cols-[1.4fr_1fr] gap-8 items-center">
+          <div className="relative grid lg:grid-cols-[1.4fr_1fr] gap-8 items-center">
             <div>
               <h2 className="text-[36px] sm:text-[54px] leading-[1.04] font-semibold tracking-[-0.02em]">Ready for your first clash?</h2>
               <p className="mt-4 text-[17px] font-medium text-white/80 max-w-[520px]">Grab a friend, open a room and let the judge decide. It takes less than a minute.</p>
@@ -538,8 +532,7 @@ seen, total, count = defaultdict(int, {'{'}0: 1{'}'}), 0, 0{'\n'}
         </section>
 
         {/* =============== FOOTER =============== */}
-        <footer className="bg-white px-6 sm:px-10 py-14">
-          <div className="max-w-[1200px] mx-auto">
+        <footer className="bg-white rounded-[22px] px-6 sm:px-12 lg:px-16 py-12">
           <div className="grid sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr] gap-10">
             <div>
               <span className="inline-flex items-center gap-2.5">
@@ -566,7 +559,6 @@ seen, total, count = defaultdict(int, {'{'}0: 1{'}'}), 0, 0{'\n'}
           <div className="mt-12 pt-6 border-t border-[#EDEDEE] flex flex-wrap justify-between gap-3 text-[13px] font-medium text-[#9A9A9A]">
             <span>© ClashCode</span>
             <span>Code. Clash. Celebrate.</span>
-          </div>
           </div>
         </footer>
       </div>
