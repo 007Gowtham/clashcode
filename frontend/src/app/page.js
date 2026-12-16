@@ -140,7 +140,7 @@ export default function Home() {
         @media (prefers-reduced-motion: reduce) { .cc-float { animation: none; } }
       `}</style>
 
-      <div className="max-w-[1100px] mx-auto px-3 sm:px-5 py-5 sm:py-8 space-y-5">
+      <div className="max-w-[1680px] mx-auto p-5 space-y-5">
         {/* =============== HERO =============== */}
         <section className="bg-white rounded-[14px] px-6 sm:px-10 lg:px-12 pt-5 pb-10 sm:pb-12">
           {/* nav */}
