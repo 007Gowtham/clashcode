@@ -98,16 +98,23 @@ export default function GlobalChat({ user, roomId = null, hostId = null, title =
     }
   };
 
-  // Rows with day separators
+  // Rows with day separators. Consecutive messages from the same sender (within 5 min)
+  // are grouped, so the name and avatar show only on the first one, like WhatsApp/Discord.
+  const GROUP_WINDOW_MS = 5 * 60 * 1000;
   const rows = [];
   let lastDay = null;
+  let prev = null;
   messages.forEach((m) => {
     const day = dayLabel(m.createdAt);
     if (day !== lastDay) {
       rows.push({ kind: 'day', key: `day-${day}-${m.id}`, label: day });
       lastDay = day;
+      prev = null;
     }
-    rows.push({ kind: 'msg', key: m.id, m });
+    const grouped =
+      prev && prev.userId === m.userId && new Date(m.createdAt) - new Date(prev.createdAt) < GROUP_WINDOW_MS;
+    rows.push({ kind: 'msg', key: m.id, m, mine: Boolean(user && m.userId === user.id), first: !grouped });
+    prev = m;
   });
 
   return (
@@ -152,26 +159,40 @@ export default function GlobalChat({ user, roomId = null, hostId = null, title =
                   <span className="absolute inset-x-0 top-1/2 h-px bg-[#EEF1F5]" />
                   <span className="relative bg-white px-3 text-[13px] font-medium text-[#3F4452]">{row.label}</span>
                 </li>
+              ) : row.mine ? (
+                // Own message: right side, blue bubble, no avatar
+                <li key={row.key} className={`px-6 flex justify-end ${row.first ? 'pt-3' : 'pt-1'}`}>
+                  <div className="max-w-[75%] flex flex-col items-end">
+                    <p className="rounded-2xl rounded-br-md bg-[#0866FF] px-3.5 py-2 text-[15px] leading-[1.5] text-white whitespace-pre-wrap break-words">
+                      {row.m.content}
+                    </p>
+                    <span className="mt-0.5 mr-1 text-[11.5px] text-[#A3A7B1]">{timeLabel(row.m.createdAt)}</span>
+                  </div>
+                </li>
               ) : (
-                <li key={row.key} className="px-6 py-3 flex gap-4 hover:bg-[#FAFBFC]">
-                  <Avatar name={row.m.displayName || row.m.username} avatar={row.m.avatarKey} size="md" plain className="mt-0.5" />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-heading text-[14px] font-bold text-[#10131F] truncate">{row.m.displayName || row.m.username}</span>
-                      {roomId && hostId && row.m.userId === hostId && (
-                        <span className="h-5 px-1.5 inline-flex items-center gap-1 rounded bg-[#FFF6E0] text-[11px] font-medium uppercase text-[#C98A00]">
-                          <Icon name="bolt" size={10} strokeWidth={2} />
-                          Host
-                        </span>
-                      )}
-                      {user && row.m.userId === user.id && (
-                        <span className="h-5 px-1.5 inline-flex items-center rounded border border-[#E4E7EC] bg-[#F9FAFB] text-[11px] font-medium uppercase text-[#5D6375]">
-                          You
-                        </span>
-                      )}
-                      <span className="ml-auto text-[13px] text-[#A3A7B1] whitespace-nowrap">{timeLabel(row.m.createdAt)}</span>
-                    </div>
-                    <p className="mt-1 text-[15px] leading-[1.6] text-[#3F4452] whitespace-pre-wrap break-words">{row.m.content}</p>
+                // Others' messages: left side, grey bubble, avatar + name on the first of a group
+                <li key={row.key} className={`px-6 flex items-start gap-2.5 ${row.first ? 'pt-3' : 'pt-1'}`}>
+                  {row.first ? (
+                    <Avatar name={row.m.displayName || row.m.username} avatar={row.m.avatarKey} size="md" plain className="mt-5 shrink-0" />
+                  ) : (
+                    <span className="w-9 shrink-0" aria-hidden="true" />
+                  )}
+                  <div className="max-w-[75%] min-w-0 flex flex-col items-start">
+                    {row.first && (
+                      <div className="mb-1 ml-1 flex items-center gap-2 min-w-0">
+                        <span className="font-heading text-[13px] font-bold text-[#10131F] truncate">{row.m.displayName || row.m.username}</span>
+                        {roomId && hostId && row.m.userId === hostId && (
+                          <span className="h-5 px-1.5 inline-flex items-center gap-1 rounded bg-[#FFF6E0] text-[11px] font-medium uppercase text-[#C98A00]">
+                            <Icon name="bolt" size={10} strokeWidth={2} />
+                            Host
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    <p className="rounded-2xl rounded-bl-md bg-[#F2F4F7] px-3.5 py-2 text-[15px] leading-[1.5] text-[#10131F] whitespace-pre-wrap break-words">
+                      {row.m.content}
+                    </p>
+                    <span className="mt-0.5 ml-1 text-[11.5px] text-[#A3A7B1]">{timeLabel(row.m.createdAt)}</span>
                   </div>
                 </li>
               )

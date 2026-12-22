@@ -44,6 +44,18 @@ public class DevJudgeQueue implements JudgeQueue {
         taskExecutor.setThreadNamePrefix("judge-worker-");
         taskExecutor.initialize();
 
+        // Live queue metrics for Grafana: waiting submissions and the configured limits
+        io.micrometer.core.instrument.Gauge.builder("judge_queue_depth", taskExecutor,
+                        ex -> ex.getThreadPoolExecutor().getQueue().size())
+                .description("Submissions waiting for a judge worker")
+                .register(io.micrometer.core.instrument.Metrics.globalRegistry);
+        io.micrometer.core.instrument.Gauge.builder("judge_queue_capacity", this, q -> q.queueCapacity)
+                .description("Maximum submissions that can wait")
+                .register(io.micrometer.core.instrument.Metrics.globalRegistry);
+        io.micrometer.core.instrument.Gauge.builder("judge_workers", this, q -> Math.max(1, q.configuredWorkers))
+                .description("Judge worker threads")
+                .register(io.micrometer.core.instrument.Metrics.globalRegistry);
+
         log.info("Initialized DevJudgeQueue with {} worker threads and bounded capacity {}",
                 workers, queueCapacity);
     }
@@ -69,6 +81,7 @@ public class DevJudgeQueue implements JudgeQueue {
             });
         } catch (RejectedExecutionException e) {
             log.warn("Judge queue is full! Rejected submission: {}", submissionId);
+            io.micrometer.core.instrument.Metrics.counter("judge_queue_rejected").increment();
             throw new QueueFullException("Judge queue is currently full. Please try again shortly.");
         }
     }

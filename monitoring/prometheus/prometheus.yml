@@ -1,0 +1,36 @@
+# Prometheus: collects ClashCode metrics every 5 seconds for the Grafana dashboards.
+global:
+  scrape_interval: 5s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  # Spring Boot (Micrometer) on the internal management port — never published outside Docker
+  - job_name: clashcode-backend
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["backend:8081"]
+
+  - job_name: postgres
+    static_configs:
+      - targets: ["postgres-exporter:9187"]
+
+  - job_name: redis
+    static_configs:
+      - targets: ["redis-exporter:9121"]
+
+  - job_name: containers
+    scrape_interval: 10s
+    static_configs:
+      - targets: ["cadvisor:8080"]
+    metric_relabel_configs:
+      # keep only this project's containers (other projects on the same Docker are ignored)
+      - source_labels: [name]
+        regex: "clashcode-.*|"
+        action: keep
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

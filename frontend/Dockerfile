@@ -4,9 +4,19 @@ WORKDIR /app
 
 # Stage 2: Install dependencies
 FROM base AS deps
-RUN apk add --no-cache libc6-compat
+RUN if ! wget -q --spider -T 3 https://dl-cdn.alpinelinux.org/ 2>/dev/null; then \
+      if http_proxy=http://http.docker.internal:3128 https_proxy=http://http.docker.internal:3128 wget -q --spider -T 4 https://dl-cdn.alpinelinux.org/ 2>/dev/null; then \
+        export http_proxy=http://http.docker.internal:3128 https_proxy=http://http.docker.internal:3128 HTTP_PROXY=http://http.docker.internal:3128 HTTPS_PROXY=http://http.docker.internal:3128; \
+      fi; \
+    fi && \
+    apk add --no-cache libc6-compat
 COPY package.json package-lock.json* ./
-RUN npm ci
+RUN if ! wget -q --spider -T 3 https://registry.npmjs.org/ 2>/dev/null; then \
+      if http_proxy=http://http.docker.internal:3128 https_proxy=http://http.docker.internal:3128 wget -q --spider -T 4 https://registry.npmjs.org/ 2>/dev/null; then \
+        export http_proxy=http://http.docker.internal:3128 https_proxy=http://http.docker.internal:3128 HTTP_PROXY=http://http.docker.internal:3128 HTTPS_PROXY=http://http.docker.internal:3128; \
+      fi; \
+    fi && \
+    npm ci
 
 # Stage 3: Build the application
 FROM base AS builder
@@ -18,7 +28,12 @@ ARG NEXT_PUBLIC_WS_URL=http://localhost:8080/ws
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_WS_URL=$NEXT_PUBLIC_WS_URL
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN npm run build
+RUN if ! wget -q --spider -T 3 'https://fonts.googleapis.com/css2?family=Inter' 2>/dev/null; then \
+      if http_proxy=http://http.docker.internal:3128 https_proxy=http://http.docker.internal:3128 wget -q --spider -T 4 'https://fonts.googleapis.com/css2?family=Inter' 2>/dev/null; then \
+        export http_proxy=http://http.docker.internal:3128 https_proxy=http://http.docker.internal:3128 HTTP_PROXY=http://http.docker.internal:3128 HTTPS_PROXY=http://http.docker.internal:3128; \
+      fi; \
+    fi && \
+    npm run build
 
 # Stage 4: Production Runner
 FROM node:20-alpine AS runner

@@ -1,0 +1,40 @@
+# Top SQL statements (from pg_stat_statements) with their text, for the "Database queries" dashboard.
+pg_top_queries:
+  query: |
+    SELECT s.queryid::text AS queryid,
+           left(regexp_replace(s.query, '\s+', ' ', 'g'), 160) AS query,
+           s.calls,
+           s.total_exec_time / 1000.0 AS total_seconds,
+           s.mean_exec_time / 1000.0 AS mean_seconds,
+           s.max_exec_time / 1000.0 AS max_seconds,
+           s.rows
+    FROM pg_stat_statements s
+    JOIN pg_database d ON d.oid = s.dbid
+    WHERE d.datname = current_database()
+      -- skip the exporter's own catalog queries and bare transaction commands so only ClashCode's SQL shows
+      AND s.query !~* '^(BEGIN|COMMIT|ROLLBACK|SET|SHOW)'
+      AND s.query !~* '(pg_stat|pg_settings|pg_database|pg_replication|pg_locks|pg_class|pg_namespace|pg_roles|pg_index|current_database|pg_is_in_recovery|pg_postmaster|pg_ls_waldir|version\(\))'
+    ORDER BY s.total_exec_time DESC
+    LIMIT 25
+  metrics:
+    - queryid:
+        usage: "LABEL"
+        description: "pg_stat_statements query id"
+    - query:
+        usage: "LABEL"
+        description: "Normalised SQL text (first 160 characters)"
+    - calls:
+        usage: "COUNTER"
+        description: "Times the statement ran"
+    - total_seconds:
+        usage: "COUNTER"
+        description: "Total execution time"
+    - mean_seconds:
+        usage: "GAUGE"
+        description: "Average execution time"
+    - max_seconds:
+        usage: "GAUGE"
+        description: "Slowest execution"
+    - rows:
+        usage: "COUNTER"
+        description: "Rows returned or affected"

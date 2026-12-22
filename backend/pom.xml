@@ -47,6 +47,11 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-mail</artifactId>
 		</dependency>
+		<!-- Hibernate statistics (queries, statements, caches) as Micrometer metrics -->
+		<dependency>
+			<groupId>org.hibernate.orm</groupId>
+			<artifactId>hibernate-micrometer</artifactId>
+		</dependency>
 
 		<!-- Metrics: Micrometer Prometheus Registry -->
 		<dependency>

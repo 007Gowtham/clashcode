@@ -30,3 +30,9 @@ cookies.txt
 # OS Files
 .DS_Store
 Thumbs.db
+
+# Load test raw outputs (the .md summaries are kept)
+loadtest/results/*.json
+
+# Personal files: never publish
+docs/resume/

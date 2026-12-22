@@ -35,6 +35,10 @@ public class SecurityConfig {
     @Value("${cors.allowed-origins:http://localhost:3000}")
     private String allowedOrigins;
 
+    /** Internal metrics port (not published outside Docker); -1 when actuator shares the main port. */
+    @Value("${management.server.port:-1}")
+    private int managementPort;
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         // CSRF protection is disabled because authentication uses SameSite=Lax cookies with stateless JWTs for MVP
@@ -58,11 +62,13 @@ public class SecurityConfig {
 
         // Public and protected endpoint access rules
         http.authorizeHttpRequests(authorize -> authorize
+                // Prometheus scrapes the internal management port; that port is never exposed publicly
+                .requestMatchers(request -> managementPort > 0 && request.getLocalPort() == managementPort).permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/auth/logout",
                         "/api/auth/verify-email", "/api/auth/resend-verification",
                         "/api/auth/forgot-password", "/api/auth/reset-password").permitAll()
                 // Only health/info are public; metrics and the rest of actuator need an admin
-                .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
+                .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info", "/livez", "/readyz").permitAll()
                 .requestMatchers("/actuator", "/actuator/**").hasRole("ADMIN")
                 .requestMatchers("/ws", "/ws/**").permitAll()
                 .requestMatchers("/error").permitAll()

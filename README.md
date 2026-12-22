@@ -1,5 +1,7 @@
 # ClashCode - Real-Time Multiplayer Competitive Coding Platform
 
+> **Documentation:** [docs/README.md](docs/README.md) — project guide, implementation plan, deployment guide, resumes.
+
 A high-performance real-time competitive coding platform built with **Next.js 16 (App Router & Turbopack)**, **Java 21**, **Spring Boot 3.3.5**, **PostgreSQL**, **Redis**, and **Docker**.
 
 ---

@@ -31,7 +31,9 @@ public class SessionVersionService {
     public boolean isCurrent(UUID userId, int tokenVersion) {
         long now = System.currentTimeMillis();
         Entry e = cache.get(userId);
-        if (e == null || now - e.loadedAt() > CACHE_MS) {
+        boolean miss = e == null || now - e.loadedAt() > CACHE_MS;
+        io.micrometer.core.instrument.Metrics.counter("app_cache_requests", "cache", "session_version", "result", miss ? "miss" : "hit").increment();
+        if (miss) {
             Integer version = userRepository.findById(userId).map(u -> u.getTokenVersion()).orElse(null);
             if (version == null) {
                 cache.remove(userId);

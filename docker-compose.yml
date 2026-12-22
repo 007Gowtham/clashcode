@@ -8,9 +8,13 @@ services:
       POSTGRES_USER: ${DB_USERNAME:-codearena}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-codearena_secret}
     ports:
-      - "127.0.0.1:5432:5432"   # local tools only; never expose the database publicly
+      # Local DB tools only (localhost). 5434 avoids clashing with a local Postgres (5432) and other projects (5433).
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5434}:5432"
+    # pg_stat_statements: per-query timing for Grafana ("Database queries")
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "pg_stat_statements.track=all", "-c", "track_io_timing=on"]
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./monitoring/postgres/01-pg-stat-statements.sql:/docker-entrypoint-initdb.d/01-pg-stat-statements.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-codearena} -d ${DB_NAME:-codearena_auth}"]
       interval: 5s
@@ -140,6 +144,9 @@ services:
     depends_on:
       - backend
 
+  # ---------------- Monitoring (live metrics) ----------------
+  # Grafana: http://localhost:3001 (dashboard "ClashCode — Live performance")
+  # Prometheus: http://localhost:9090 (raw metrics, targets, alerts)
   # --- Tenora AI service (RAG + generation), built from its own repo (TENORA_PATH) ---
   tenora-db:
     image: pgvector/pgvector:pg17
@@ -151,18 +158,18 @@ services:
       POSTGRES_DB: tenora
     volumes:
       - tenora_db:/var/lib/postgresql/data
-      - ${TENORA_PATH:-../../../Music/tenora}/sql:/docker-entrypoint-initdb.d:ro
+      - ${TENORA_PATH:-../tenora}/sql:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U tenora -d tenora"]
       interval: 3s
       retries: 20
 
   tenora:
-    build: ${TENORA_PATH:-../../../Music/tenora}
+    build: ${TENORA_PATH:-../tenora}
     container_name: clashcode-tenora
     restart: unless-stopped
     env_file:
-      - path: ${TENORA_PATH:-../../../Music/tenora}/.env   # GEMINI_API_KEY lives there
+      - path: ${TENORA_PATH:-../tenora}/.env   # GEMINI_API_KEY lives there
         required: false
     environment:
       DATABASE_URL: postgresql://tenora:tenora@tenora-db:5432/tenora
@@ -177,9 +184,119 @@ services:
       tenora-db:
         condition: service_healthy
 
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: clashcode-prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-lifecycle
+      - --web.enable-remote-write-receiver   # k6 load tests push their results here
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      - backend
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: clashcode-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      # Local default: view dashboards without signing in (Grafana is bound to 127.0.0.1). Set false when deployed.
+      GF_AUTH_ANONYMOUS_ENABLED: ${GRAFANA_ANONYMOUS_VIEW:-true}
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/clashcode-overview.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    ports:
+      - "127.0.0.1:3001:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.17.1
+    container_name: clashcode-postgres-exporter
+    restart: unless-stopped
+    command:
+      - --collector.stat_statements
+      - --extend.query-path=/etc/postgres-exporter/queries.yaml
+    environment:
+      DATA_SOURCE_NAME: postgresql://${DB_USERNAME:-codearena}:${DB_PASSWORD:-codearena_secret}@postgres:5432/${DB_NAME:-codearena_auth}?sslmode=disable
+    volumes:
+      - ./monitoring/postgres/queries.yaml:/etc/postgres-exporter/queries.yaml:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.66.0
+    container_name: clashcode-redis-exporter
+    restart: unless-stopped
+    environment:
+      REDIS_ADDR: redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # Load test (only runs on demand):  docker compose run --rm k6
+  # Results stream to Prometheus -> Grafana dashboard "ClashCode — Load test results",
+  # and a per-endpoint summary is written to loadtest/results/.
+  k6:
+    image: grafana/k6:0.54.0
+    container_name: clashcode-k6
+    profiles: ["loadtest"]
+    environment:
+      BASE_URL: http://backend:8080
+      MAILPIT_URL: http://mailpit:8025
+      K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
+      K6_PROMETHEUS_RW_TREND_STATS: p(50),p(95),p(99),avg,min,max
+      K6_PROMETHEUS_RW_PUSH_INTERVAL: 5s
+      K6_PROMETHEUS_RW_STALE_MARKERS: "true"
+      TEST_PROFILE: ${TEST_PROFILE:-baseline}
+      TEST_ID: ${TEST_ID:-}
+    volumes:
+      - ./loadtest:/scripts
+    working_dir: /scripts
+    command: ["run", "--out", "experimental-prometheus-rw", "/scripts/clashcode.js"]
+    depends_on:
+      - backend
+      - prometheus
+
+  # Per-container CPU / memory (filtered to clashcode-* containers in prometheus.yml)
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.52.1
+    container_name: clashcode-cadvisor
+    restart: unless-stopped
+    privileged: true
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=10s
+      - --store_container_labels=false
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    devices:
+      - /dev/kmsg
+
 volumes:
   postgres_data:
   redis_data:
   judge_dind_data:
   judge_work:
+  prometheus_data:
+  grafana_data:
   tenora_db:

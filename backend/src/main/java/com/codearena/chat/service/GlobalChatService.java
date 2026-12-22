@@ -148,6 +148,7 @@ public class GlobalChatService {
         Long previous = lastSentAt.get(userId);
         if (previous != null && now - previous < MIN_INTERVAL_MS) {
             log.debug("Global chat: dropped message from {} (rate limit)", userId);
+            io.micrometer.core.instrument.Metrics.counter("chat_messages_dropped", "reason", "rate_limit").increment();
             return Optional.empty();
         }
 
@@ -168,6 +169,7 @@ public class GlobalChatService {
 
         ChatMessageDto dto = ChatMessageDto.from(saved, profileService.profilesFor(List.of(userId)).get(userId));
         messagingTemplate.convertAndSend(topic, dto);
+        io.micrometer.core.instrument.Metrics.counter("chat_messages", "scope", roomId == null ? "global" : "room").increment();
         return Optional.of(dto);
     }
 }
